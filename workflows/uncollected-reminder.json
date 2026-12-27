@@ -1,0 +1,164 @@
+{
+	"id": "npUncollected",
+	"name": "Nova Poshta: reminder about uncollected parcels",
+	"nodes": [
+		{
+			"parameters": {
+				"content": "## Reminder about uncollected parcels\n\nEvery morning finds parcels that have waited for more than 3 days.\n\n1. Choose the Nova Poshta credential in both blue nodes.\n2. Change the number of days in **Waits too long?** if needed.\n3. Replace **Send reminder** with an SMS, a chat or an email.",
+				"width": 420,
+				"height": 240
+			},
+			"type": "n8n-nodes-base.stickyNote",
+			"typeVersion": 1,
+			"position": [-480, -300],
+			"name": "Setup",
+			"id": "bf6eced9-a6ba-59de-b3d6-d9ce49fb3f56"
+		},
+		{
+			"parameters": {
+				"rule": {
+					"interval": [
+						{
+							"triggerAtHour": 10
+						}
+					]
+				}
+			},
+			"type": "n8n-nodes-base.scheduleTrigger",
+			"typeVersion": 1.2,
+			"position": [-400, 40],
+			"name": "Every day at 10:00",
+			"id": "e5a98f7c-9df5-502e-bd2e-eeb5edde18dc"
+		},
+		{
+			"parameters": {
+				"resource": "waybill",
+				"operation": "getAll",
+				"returnAll": true,
+				"simplify": true,
+				"filters": {
+					"dateFrom": "={{ $now.minus({ days: 30 }).toISODate() }}",
+					"dateTo": "={{ $now.toISODate() }}"
+				}
+			},
+			"type": "n8n-nodes-nova-poshta.novaPoshta",
+			"typeVersion": 1,
+			"position": [-180, 40],
+			"name": "Get waybills",
+			"id": "588c2364-1f0f-5a51-9248-a8c574ba29d0"
+		},
+		{
+			"parameters": {
+				"resource": "tracking",
+				"operation": "getStatus",
+				"trackingNumbers": "={{ $json.number }}",
+				"simplify": true,
+				"options": {}
+			},
+			"type": "n8n-nodes-nova-poshta.novaPoshta",
+			"typeVersion": 1,
+			"position": [40, 40],
+			"name": "Get statuses",
+			"id": "06d43010-5987-584f-997c-7160d59e8079"
+		},
+		{
+			"parameters": {
+				"conditions": {
+					"options": {
+						"caseSensitive": true,
+						"leftValue": "",
+						"typeValidation": "strict",
+						"version": 2
+					},
+					"conditions": [
+						{
+							"id": "1a34409f-c6c4-5200-a2eb-8af8896728dd",
+							"leftValue": "={{ $json.state === 'atBranch' && !!$json.arrivedAt && DateTime.fromISO($json.arrivedAt) < $now.minus({ days: 3 }) }}",
+							"rightValue": "",
+							"operator": {
+								"type": "boolean",
+								"operation": "true",
+								"singleValue": true
+							}
+						}
+					],
+					"combinator": "and"
+				},
+				"options": {}
+			},
+			"type": "n8n-nodes-base.filter",
+			"typeVersion": 2.2,
+			"position": [260, 40],
+			"name": "Waits too long?",
+			"id": "cbaeb56b-732e-5409-a83a-34ee42abdb64"
+		},
+		{
+			"parameters": {
+				"method": "POST",
+				"url": "https://replace-with-your-chat.invalid/",
+				"sendBody": true,
+				"specifyBody": "json",
+				"jsonBody": "={{ JSON.stringify({ text: 'Parcel ' + $json.number + ' (order ' + ($json.orderReference ?? '-') + ') has been waiting since ' + $json.arrivedAt.slice(0, 10) + '. Paid storage starts on ' + ($json.freeStorageUntil ?? '-') }) }}",
+				"options": {}
+			},
+			"type": "n8n-nodes-base.httpRequest",
+			"typeVersion": 4.2,
+			"position": [480, 40],
+			"name": "Send reminder",
+			"id": "6d12d547-5144-5de0-92a4-1151d86f386a"
+		}
+	],
+	"connections": {
+		"Every day at 10:00": {
+			"main": [
+				[
+					{
+						"node": "Get waybills",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Get waybills": {
+			"main": [
+				[
+					{
+						"node": "Get statuses",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Get statuses": {
+			"main": [
+				[
+					{
+						"node": "Waits too long?",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Waits too long?": {
+			"main": [
+				[
+					{
+						"node": "Send reminder",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		}
+	},
+	"settings": {
+		"executionOrder": "v1",
+		"timezone": "Europe/Kiev"
+	},
+	"pinData": {},
+	"active": false,
+	"tags": []
+}

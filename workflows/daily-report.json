@@ -1,0 +1,172 @@
+{
+	"id": "npDailyReport",
+	"name": "Nova Poshta: daily report",
+	"nodes": [
+		{
+			"parameters": {
+				"content": "## Daily report\n\nEvery evening counts the parcels of the last 14 days by state.\n\n1. Choose the Nova Poshta credential in both blue nodes.\n2. Replace **Send report** with a chat, an email or a table.\n\nNothing is sent when there are no waybills.",
+				"width": 420,
+				"height": 240
+			},
+			"type": "n8n-nodes-base.stickyNote",
+			"typeVersion": 1,
+			"position": [-480, -300],
+			"name": "Setup",
+			"id": "4aea60ee-3bc8-5c76-a171-9ba3c8f10329"
+		},
+		{
+			"parameters": {
+				"rule": {
+					"interval": [
+						{
+							"triggerAtHour": 19
+						}
+					]
+				}
+			},
+			"type": "n8n-nodes-base.scheduleTrigger",
+			"typeVersion": 1.2,
+			"position": [-400, 40],
+			"name": "Every day at 19:00",
+			"id": "71c7335f-e817-5291-8685-fa4faf52b0eb"
+		},
+		{
+			"parameters": {
+				"resource": "waybill",
+				"operation": "getAll",
+				"returnAll": true,
+				"simplify": true,
+				"filters": {}
+			},
+			"type": "n8n-nodes-nova-poshta.novaPoshta",
+			"typeVersion": 1,
+			"position": [-180, 40],
+			"name": "Get waybills",
+			"id": "d829c50c-c183-55ec-af50-a31ad70ab5fd"
+		},
+		{
+			"parameters": {
+				"resource": "tracking",
+				"operation": "getStatus",
+				"trackingNumbers": "={{ $json.number }}",
+				"simplify": true,
+				"options": {}
+			},
+			"type": "n8n-nodes-nova-poshta.novaPoshta",
+			"typeVersion": 1,
+			"position": [40, 40],
+			"name": "Get statuses",
+			"id": "cff04772-6d37-5bde-915b-95770b17b75f"
+		},
+		{
+			"parameters": {
+				"fieldsToSummarize": {
+					"values": [
+						{
+							"aggregation": "count",
+							"field": "number"
+						}
+					]
+				},
+				"fieldsToSplitBy": "state",
+				"options": {}
+			},
+			"type": "n8n-nodes-base.summarize",
+			"typeVersion": 1,
+			"position": [260, 40],
+			"name": "Count by state",
+			"id": "ff0fe8f8-170c-50d7-b3f3-efac5023d7f8"
+		},
+		{
+			"parameters": {
+				"aggregate": "aggregateAllItemData",
+				"destinationFieldName": "states",
+				"options": {}
+			},
+			"type": "n8n-nodes-base.aggregate",
+			"typeVersion": 1,
+			"position": [480, 40],
+			"name": "One report",
+			"id": "a3198aad-8ef3-5489-b2f3-3ede693f9f3f"
+		},
+		{
+			"parameters": {
+				"method": "POST",
+				"url": "https://replace-with-your-chat.invalid/",
+				"sendBody": true,
+				"specifyBody": "json",
+				"jsonBody": "={{ JSON.stringify({ text: 'Nova Poshta, ' + $now.toISODate() + '\\n' + $json.states.map((row) => row.state + ': ' + row.count_number).join('\\n') }) }}",
+				"options": {}
+			},
+			"type": "n8n-nodes-base.httpRequest",
+			"typeVersion": 4.2,
+			"position": [700, 40],
+			"name": "Send report",
+			"id": "870b46f3-cea4-5090-b90c-61abc33b1b88"
+		}
+	],
+	"connections": {
+		"Every day at 19:00": {
+			"main": [
+				[
+					{
+						"node": "Get waybills",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Get waybills": {
+			"main": [
+				[
+					{
+						"node": "Get statuses",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Get statuses": {
+			"main": [
+				[
+					{
+						"node": "Count by state",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Count by state": {
+			"main": [
+				[
+					{
+						"node": "One report",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"One report": {
+			"main": [
+				[
+					{
+						"node": "Send report",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		}
+	},
+	"settings": {
+		"executionOrder": "v1",
+		"timezone": "Europe/Kiev"
+	},
+	"pinData": {},
+	"active": false,
+	"tags": []
+}

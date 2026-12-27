@@ -1,0 +1,19 @@
+{
+	"node": "n8n-nodes-nova-poshta.novaPoshtaTrigger",
+	"nodeVersion": "1.0",
+	"codexVersion": "1.0",
+	"categories": ["Sales", "Productivity"],
+	"resources": {
+		"credentialDocumentation": [
+			{
+				"url": "https://github.com/vovaddk/n8n-nodes-nova-poshta#credentials"
+			}
+		],
+		"primaryDocumentation": [
+			{
+				"url": "https://github.com/vovaddk/n8n-nodes-nova-poshta#readme"
+			}
+		]
+	},
+	"alias": ["Nova Post", "Нова пошта", "parcel", "tracking", "ТТН", "delivery"]
+}

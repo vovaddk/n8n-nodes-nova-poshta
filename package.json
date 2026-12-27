@@ -1,0 +1,69 @@
+{
+	"name": "n8n-nodes-nova-poshta",
+	"version": "0.1.0",
+	"description": "Unofficial n8n nodes for Nova Poshta: branches, prices, waybills without duplicates, labels, registries, tracking and a parcel status trigger",
+	"license": "MIT",
+	"homepage": "https://github.com/vovaddk/n8n-nodes-nova-poshta#readme",
+	"keywords": [
+		"n8n-community-node-package",
+		"n8n",
+		"nova-poshta",
+		"novaposhta",
+		"shipping",
+		"tracking",
+		"ukraine"
+	],
+	"author": {
+		"name": "vovaddk",
+		"email": "vovaddk@users.noreply.github.com"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/vovaddk/n8n-nodes-nova-poshta.git"
+	},
+	"bugs": {
+		"url": "https://github.com/vovaddk/n8n-nodes-nova-poshta/issues"
+	},
+	"engines": {
+		"node": ">=22"
+	},
+	"scripts": {
+		"build": "n8n-node build",
+		"build:watch": "tsc --watch",
+		"lint": "n8n-node lint",
+		"lint:fix": "n8n-node lint --fix",
+		"format": "prettier --write .",
+		"format:check": "prettier --check .",
+		"typecheck": "tsc --noEmit",
+		"test": "npm run build && node --test \"tests/*.test.mjs\"",
+		"test:e2e": "node scripts/e2e.mjs",
+		"mock": "node mock/server.mjs",
+		"release": "n8n-node release",
+		"prepublishOnly": "n8n-node prerelease"
+	},
+	"files": [
+		"dist",
+		"!dist/docs"
+	],
+	"n8n": {
+		"n8nNodesApiVersion": 1,
+		"strict": true,
+		"credentials": [
+			"dist/credentials/NovaPoshtaApi.credentials.js"
+		],
+		"nodes": [
+			"dist/nodes/NovaPoshta/NovaPoshta.node.js",
+			"dist/nodes/NovaPoshta/NovaPoshtaTrigger.node.js"
+		]
+	},
+	"devDependencies": {
+		"@n8n/node-cli": "1.7.4",
+		"eslint": "9.32.0",
+		"prettier": "3.6.2",
+		"release-it": "^21.1.0",
+		"typescript": "5.9.2"
+	},
+	"peerDependencies": {
+		"n8n-workflow": "*"
+	}
+}

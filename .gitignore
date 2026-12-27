@@ -1,0 +1,10 @@
+node_modules/
+dist/
+*.tgz
+*.log
+*.tsbuildinfo
+.env
+.env.*
+.DS_Store
+/.e2e/
+/.impeccable/

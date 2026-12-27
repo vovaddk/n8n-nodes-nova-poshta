@@ -1,0 +1,226 @@
+{
+	"id": "npEveningRegistry",
+	"name": "Nova Poshta: registry for the courier",
+	"nodes": [
+		{
+			"parameters": {
+				"content": "## Registry for the courier\n\nBefore the handover puts today's waybills in one registry, so that the branch scans one code instead of all parcels.\n\n1. Choose the Nova Poshta credential in the blue nodes.\n2. After **Download registry** add a printer, a disk or an email node.\n\nAll waybills of a registry must have the same sender and address.",
+				"width": 420,
+				"height": 260
+			},
+			"type": "n8n-nodes-base.stickyNote",
+			"typeVersion": 1,
+			"position": [-480, -320],
+			"name": "Setup",
+			"id": "d002dcc8-1a1a-5efb-970e-6a28ee6ba25e"
+		},
+		{
+			"parameters": {
+				"rule": {
+					"interval": [
+						{
+							"triggerAtHour": 17
+						}
+					]
+				}
+			},
+			"type": "n8n-nodes-base.scheduleTrigger",
+			"typeVersion": 1.2,
+			"position": [-400, 40],
+			"name": "Every day at 17:00",
+			"id": "256c83aa-5ecc-5529-aac7-f493053fad46"
+		},
+		{
+			"parameters": {
+				"resource": "waybill",
+				"operation": "getAll",
+				"returnAll": true,
+				"simplify": true,
+				"filters": {
+					"dateFrom": "={{ $now.toISODate() }}",
+					"dateTo": "={{ $now.toISODate() }}"
+				}
+			},
+			"type": "n8n-nodes-nova-poshta.novaPoshta",
+			"typeVersion": 1,
+			"position": [-180, 40],
+			"name": "Get waybills of today",
+			"id": "e3efa99e-4d26-53ae-9d06-7e0a801b4706"
+		},
+		{
+			"parameters": {
+				"resource": "tracking",
+				"operation": "getStatus",
+				"trackingNumbers": "={{ $json.number }}",
+				"simplify": true,
+				"options": {}
+			},
+			"type": "n8n-nodes-nova-poshta.novaPoshta",
+			"typeVersion": 1,
+			"position": [40, 40],
+			"name": "Get statuses",
+			"id": "2c3800e4-9a34-5c09-b80a-d4d5fd4cc408"
+		},
+		{
+			"parameters": {
+				"conditions": {
+					"options": {
+						"caseSensitive": true,
+						"leftValue": "",
+						"typeValidation": "strict",
+						"version": 2
+					},
+					"conditions": [
+						{
+							"id": "22ed2785-8c19-5ab1-96c7-35eed00660bf",
+							"leftValue": "={{ $json.state === 'created' }}",
+							"rightValue": "",
+							"operator": {
+								"type": "boolean",
+								"operation": "true",
+								"singleValue": true
+							}
+						}
+					],
+					"combinator": "and"
+				},
+				"options": {}
+			},
+			"type": "n8n-nodes-base.filter",
+			"typeVersion": 2.2,
+			"position": [260, 40],
+			"name": "Not handed over?",
+			"id": "a5fab25b-ad09-5be9-9957-4280c6a8dd6d"
+		},
+		{
+			"parameters": {
+				"aggregate": "aggregateIndividualFields",
+				"fieldsToAggregate": {
+					"fieldToAggregate": [
+						{
+							"fieldToAggregate": "number",
+							"renameField": true,
+							"outputFieldName": "numbers"
+						}
+					]
+				},
+				"options": {}
+			},
+			"type": "n8n-nodes-base.aggregate",
+			"typeVersion": 1,
+			"position": [480, 40],
+			"name": "Collect numbers",
+			"id": "dfa5a782-f129-5a60-8851-0ff52d33c46f"
+		},
+		{
+			"parameters": {
+				"resource": "registry",
+				"operation": "addWaybills",
+				"waybillNumbers": "={{ $json.numbers.join(',') }}",
+				"targetRegistry": {
+					"__rl": true,
+					"mode": "list",
+					"value": ""
+				},
+				"options": {}
+			},
+			"type": "n8n-nodes-nova-poshta.novaPoshta",
+			"typeVersion": 1,
+			"position": [700, 40],
+			"name": "Create registry",
+			"id": "71d5d624-af66-55f0-ad0a-4863f2bad248"
+		},
+		{
+			"parameters": {
+				"resource": "registry",
+				"operation": "download",
+				"registry": {
+					"__rl": true,
+					"mode": "id",
+					"value": "={{ $json.ref }}"
+				},
+				"binaryPropertyName": "data"
+			},
+			"type": "n8n-nodes-nova-poshta.novaPoshta",
+			"typeVersion": 1,
+			"position": [920, 40],
+			"name": "Download registry",
+			"id": "cb49a7b6-ca9a-5023-9cba-4a4cf355d160"
+		}
+	],
+	"connections": {
+		"Every day at 17:00": {
+			"main": [
+				[
+					{
+						"node": "Get waybills of today",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Get waybills of today": {
+			"main": [
+				[
+					{
+						"node": "Get statuses",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Get statuses": {
+			"main": [
+				[
+					{
+						"node": "Not handed over?",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Not handed over?": {
+			"main": [
+				[
+					{
+						"node": "Collect numbers",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Collect numbers": {
+			"main": [
+				[
+					{
+						"node": "Create registry",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Create registry": {
+			"main": [
+				[
+					{
+						"node": "Download registry",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		}
+	},
+	"settings": {
+		"executionOrder": "v1",
+		"timezone": "Europe/Kiev"
+	},
+	"pinData": {},
+	"active": false,
+	"tags": []
+}

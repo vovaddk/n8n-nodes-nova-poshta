@@ -1,0 +1,73 @@
+# Publishes the package to npm with a provenance statement when a version tag is pushed. n8n asks
+# for both from every community node since 1 May 2026.
+#
+# Two jobs on purpose: the first one runs the code of all development packages and cannot publish.
+# The second one can publish and runs nothing but npm.
+#
+# Setup, once:
+# 1. GitHub: Settings > Environments > "npm". Add yourself as a required reviewer.
+# 2. npmjs.com: the package > Settings > Trusted publisher > GitHub Actions, with this repository,
+#    the workflow publish.yml and the environment npm. No token is stored anywhere.
+#    npm offers this page only for a package that exists, so the first version needs the secret
+#    NPM_TOKEN in the environment "npm". Delete the secret and the token after the first release.
+#
+# Release: "npm run release" on a computer checks the code, raises the version, writes the
+# changelog and pushes the tag. The rest happens here.
+name: Publish
+
+on:
+  push:
+    tags: ['*.*.*']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: The tag is the version, and the commit is in main
+        run: |
+          test "$GITHUB_REF_NAME" = "$(node -p "require('./package.json').version")"
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+      - run: npm ci
+      - run: npm run lint
+      - name: Build and unit tests
+        run: npm test
+      - run: mkdir package && npm pack --ignore-scripts --pack-destination package
+      - uses: actions/upload-artifact@v7
+        with:
+          name: package
+          path: package/*.tgz
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: npm
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v8
+        with:
+          name: package
+          path: package
+      - name: Publish with provenance
+        run: |
+          if [ -n "$NPM_TOKEN" ]; then
+            npm config set //registry.npmjs.org/:_authToken "$NPM_TOKEN"
+          fi
+          npm publish ./package/*.tgz --provenance --access public --ignore-scripts
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}

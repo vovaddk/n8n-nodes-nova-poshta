@@ -1,0 +1,180 @@
+{
+	"id": "npOrderToWaybill",
+	"name": "Nova Poshta: order to waybill and label",
+	"nodes": [
+		{
+			"parameters": {
+				"content": "## Order to waybill and label\n\nSend an order to the webhook, get the waybill number back.\n\n1. Choose the header credential in **New order**. Without it anyone could create shipments. Keep the header value on your server, never in the code of a web page.\n2. Choose the Nova Poshta credential in both blue nodes.\n3. In **Create waybill** choose your sender, contact, city and branch.\n4. After **Download label** add a printer, a disk or an email node.\n\nThe same order sent twice gives the same waybill.",
+				"width": 420,
+				"height": 320
+			},
+			"type": "n8n-nodes-base.stickyNote",
+			"typeVersion": 1,
+			"position": [-480, -340],
+			"name": "Setup",
+			"id": "68226986-0e01-5f02-a711-859b10e0bbed"
+		},
+		{
+			"parameters": {
+				"httpMethod": "POST",
+				"path": "nova-poshta-order",
+				"authentication": "headerAuth",
+				"responseMode": "responseNode",
+				"options": {}
+			},
+			"type": "n8n-nodes-base.webhook",
+			"typeVersion": 2,
+			"position": [-400, 40],
+			"name": "New order",
+			"webhookId": "0d6d6f2e-6a3f-4c11-9a43-2f7a3c0f5b01",
+			"id": "53d8c8ff-0b92-56f5-a7bd-05e60393e9c2"
+		},
+		{
+			"parameters": {
+				"resource": "waybill",
+				"operation": "create",
+				"orderReference": "={{ $json.body.id }}",
+				"sender": {
+					"__rl": true,
+					"mode": "list",
+					"value": ""
+				},
+				"senderContact": {
+					"__rl": true,
+					"mode": "list",
+					"value": ""
+				},
+				"senderCity": {
+					"__rl": true,
+					"mode": "name",
+					"value": "Київ"
+				},
+				"sendFrom": "branch",
+				"senderBranch": {
+					"__rl": true,
+					"mode": "number",
+					"value": "1"
+				},
+				"recipientLastName": "={{ $json.body.customer.lastName }}",
+				"recipientFirstName": "={{ $json.body.customer.firstName }}",
+				"recipientPhone": "={{ $json.body.customer.phone }}",
+				"recipientCity": {
+					"__rl": true,
+					"mode": "name",
+					"value": "={{ $json.body.delivery.city }}"
+				},
+				"deliverTo": "branch",
+				"recipientBranch": {
+					"__rl": true,
+					"mode": "number",
+					"value": "={{ $json.body.delivery.branch }}"
+				},
+				"description": "={{ $json.body.contents || 'Товари' }}",
+				"weight": "={{ $json.body.weight }}",
+				"length": "={{ $json.body.length }}",
+				"width": "={{ $json.body.width }}",
+				"height": "={{ $json.body.height }}",
+				"declaredValue": "={{ $json.body.total }}",
+				"payer": "Recipient",
+				"additionalFields": {
+					"cashOnDelivery": "={{ $json.body.cashOnDelivery || 0 }}"
+				},
+				"options": {}
+			},
+			"type": "n8n-nodes-nova-poshta.novaPoshta",
+			"typeVersion": 1,
+			"position": [-140, 40],
+			"name": "Create waybill",
+			"onError": "continueErrorOutput",
+			"id": "dd7864b5-ac59-5c9a-bca2-4b8501630bad"
+		},
+		{
+			"parameters": {
+				"resource": "waybill",
+				"operation": "downloadLabel",
+				"waybillNumbers": "={{ $json.number }}",
+				"labelFormat": "label100",
+				"binaryPropertyName": "data"
+			},
+			"type": "n8n-nodes-nova-poshta.novaPoshta",
+			"typeVersion": 1,
+			"position": [140, -60],
+			"name": "Download label",
+			"id": "4b2bd169-072b-5f12-a855-bde0d664d16c"
+		},
+		{
+			"parameters": {
+				"respondWith": "json",
+				"responseBody": "={{ { number: $('Create waybill').item.json.number, cost: $('Create waybill').item.json.cost, alreadyExisted: $('Create waybill').item.json.alreadyExisted, label: $json.fileName } }}",
+				"options": {}
+			},
+			"type": "n8n-nodes-base.respondToWebhook",
+			"typeVersion": 1.1,
+			"position": [400, -60],
+			"name": "Answer with the number",
+			"id": "051a0f03-590c-53ff-bd99-dc20313e8f32"
+		},
+		{
+			"parameters": {
+				"respondWith": "json",
+				"responseBody": "={{ { error: $json.error, advice: $json.advice } }}",
+				"options": {
+					"responseCode": 422
+				}
+			},
+			"type": "n8n-nodes-base.respondToWebhook",
+			"typeVersion": 1.1,
+			"position": [140, 160],
+			"name": "Answer with the reason",
+			"id": "99be4213-7c94-53eb-a4eb-a3ebef096851"
+		}
+	],
+	"connections": {
+		"New order": {
+			"main": [
+				[
+					{
+						"node": "Create waybill",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Create waybill": {
+			"main": [
+				[
+					{
+						"node": "Download label",
+						"type": "main",
+						"index": 0
+					}
+				],
+				[
+					{
+						"node": "Answer with the reason",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Download label": {
+			"main": [
+				[
+					{
+						"node": "Answer with the number",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		}
+	},
+	"settings": {
+		"executionOrder": "v1"
+	},
+	"pinData": {},
+	"active": false,
+	"tags": []
+}

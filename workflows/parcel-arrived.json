@@ -1,0 +1,139 @@
+{
+	"id": "npParcelArrived",
+	"name": "Nova Poshta: parcel arrived",
+	"nodes": [
+		{
+			"parameters": {
+				"content": "## Parcel arrived\n\nTells you when a parcel reaches the branch or the locker, or when the recipient refuses it.\n\n1. Choose the Nova Poshta credential in the trigger.\n2. Replace **Send message** with Telegram, email or your CRM.\n\nEvery change comes once. `eventId` helps to recognize a repeat.",
+				"width": 420,
+				"height": 260
+			},
+			"type": "n8n-nodes-base.stickyNote",
+			"typeVersion": 1,
+			"position": [-480, -300],
+			"name": "Setup",
+			"id": "8b58900f-5b72-5aa5-bfb2-96f0e5ae203f"
+		},
+		{
+			"parameters": {
+				"pollTimes": {
+					"item": [
+						{
+							"mode": "everyX",
+							"value": 10,
+							"unit": "minutes"
+						}
+					]
+				},
+				"watch": "account",
+				"days": 14,
+				"states": ["atBranch", "refused"],
+				"options": {}
+			},
+			"type": "n8n-nodes-nova-poshta.novaPoshtaTrigger",
+			"typeVersion": 1,
+			"position": [-400, 40],
+			"name": "Parcel status changed",
+			"id": "181419b4-4cfb-5aec-a200-2ff42ddb517c"
+		},
+		{
+			"parameters": {
+				"conditions": {
+					"options": {
+						"caseSensitive": true,
+						"leftValue": "",
+						"typeValidation": "strict",
+						"version": 2
+					},
+					"conditions": [
+						{
+							"id": "97015921-2317-5d47-a8e0-a3ef0b153536",
+							"leftValue": "={{ $json.state === 'atBranch' }}",
+							"rightValue": "",
+							"operator": {
+								"type": "boolean",
+								"operation": "true",
+								"singleValue": true
+							}
+						}
+					],
+					"combinator": "and"
+				},
+				"options": {}
+			},
+			"type": "n8n-nodes-base.if",
+			"typeVersion": 2.2,
+			"position": [-140, 40],
+			"name": "Arrived?",
+			"id": "89efd657-f2cd-51f3-a090-9d61c4f42f5d"
+		},
+		{
+			"parameters": {
+				"method": "POST",
+				"url": "https://replace-with-your-chat.invalid/",
+				"sendBody": true,
+				"specifyBody": "json",
+				"jsonBody": "={{ JSON.stringify({ text: 'Order ' + ($json.orderReference ?? '-') + ': parcel ' + $json.number + ' is waiting. ' + $json.city + ', ' + $json.branch + '. Free storage until ' + ($json.freeStorageUntil ?? '-') }) }}",
+				"options": {}
+			},
+			"type": "n8n-nodes-base.httpRequest",
+			"typeVersion": 4.2,
+			"position": [140, -60],
+			"name": "Send arrival",
+			"id": "33d360ab-3297-5c40-8181-fe46eca54a99"
+		},
+		{
+			"parameters": {
+				"method": "POST",
+				"url": "https://replace-with-your-chat.invalid/",
+				"sendBody": true,
+				"specifyBody": "json",
+				"jsonBody": "={{ JSON.stringify({ text: 'Order ' + ($json.orderReference ?? '-') + ': the recipient refused parcel ' + $json.number }) }}",
+				"options": {}
+			},
+			"type": "n8n-nodes-base.httpRequest",
+			"typeVersion": 4.2,
+			"position": [140, 140],
+			"name": "Send refusal",
+			"id": "9bcd67f7-7103-5e4e-9558-41505e427220"
+		}
+	],
+	"connections": {
+		"Parcel status changed": {
+			"main": [
+				[
+					{
+						"node": "Arrived?",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Arrived?": {
+			"main": [
+				[
+					{
+						"node": "Send arrival",
+						"type": "main",
+						"index": 0
+					}
+				],
+				[
+					{
+						"node": "Send refusal",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		}
+	},
+	"settings": {
+		"executionOrder": "v1",
+		"timezone": "Europe/Kiev"
+	},
+	"pinData": {},
+	"active": false,
+	"tags": []
+}

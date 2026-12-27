@@ -1,0 +1,143 @@
+import type { INodeProperties } from 'n8n-workflow';
+import { changeNotice, listFields, picker, show, simplifyField } from './common';
+
+const EDIT = ['create', 'update'];
+
+export const contactFields: INodeProperties[] = [
+	{
+		displayName: 'Operation',
+		name: 'operation',
+		type: 'options',
+		noDataExpression: true,
+		displayOptions: { show: { resource: ['sender'] } },
+		options: [
+			{
+				name: 'Get Many',
+				value: 'getAll',
+				action: 'Get many senders',
+				description: 'List the senders of the account. Reads only.',
+			},
+			{
+				name: 'Get Many Addresses',
+				value: 'getAddresses',
+				action: 'Get many addresses of a sender',
+				description: 'List the addresses from which a courier can collect. Reads only.',
+			},
+		],
+		default: 'getAll',
+	},
+	{
+		displayName: 'Operation',
+		name: 'operation',
+		type: 'options',
+		noDataExpression: true,
+		displayOptions: { show: { resource: ['contact'] } },
+		options: [
+			{
+				name: 'Create',
+				value: 'create',
+				action: 'Create a contact',
+				description: 'Add a contact person to a sender. Changes the account.',
+			},
+			{
+				name: 'Delete',
+				value: 'delete',
+				action: 'Delete a contact',
+				description: 'Delete a contact person of a sender. This cannot be undone.',
+			},
+			{
+				name: 'Get Many',
+				value: 'getAll',
+				action: 'Get many contacts',
+				description: 'List the contact persons of a sender. Reads only.',
+			},
+			{
+				name: 'Update',
+				value: 'update',
+				action: 'Update a contact',
+				description: 'Change the name or the phone of a contact person. Changes the account.',
+			},
+		],
+		default: 'getAll',
+	},
+	changeNotice('contact', ['delete'], 'This deletes the contact from the Nova Poshta account.'),
+	picker({
+		displayName: 'Sender',
+		name: 'sender',
+		description: 'The sender from your account',
+		method: 'searchSenders',
+		displayOptions: show('contact', ['create', 'delete', 'getAll', 'update']),
+	}),
+	picker({
+		displayName: 'Sender',
+		name: 'sender',
+		description: 'The sender from your account',
+		method: 'searchSenders',
+		displayOptions: show('sender', ['getAddresses']),
+	}),
+	picker({
+		displayName: 'Contact',
+		name: 'contact',
+		description: 'The contact person of the sender',
+		method: 'searchContacts',
+		displayOptions: show('contact', ['update', 'delete']),
+	}),
+	{
+		displayName: 'First Name',
+		name: 'firstName',
+		type: 'string',
+		default: '',
+		required: true,
+		placeholder: 'e.g. Олена',
+		description: 'In Ukrainian letters',
+		displayOptions: show('contact', EDIT),
+	},
+	{
+		displayName: 'Last Name',
+		name: 'lastName',
+		type: 'string',
+		default: '',
+		required: true,
+		placeholder: 'e.g. Приклад',
+		description: 'In Ukrainian letters',
+		displayOptions: show('contact', EDIT),
+	},
+	{
+		displayName: 'Phone',
+		name: 'phone',
+		type: 'string',
+		default: '',
+		required: true,
+		placeholder: 'e.g. 0671234567',
+		description: 'A Ukrainian mobile number in any usual form',
+		displayOptions: show('contact', EDIT),
+	},
+	{
+		displayName: 'Additional Fields',
+		name: 'additionalFields',
+		type: 'collection',
+		placeholder: 'Add Field',
+		default: {},
+		displayOptions: show('contact', EDIT),
+		options: [
+			{
+				displayName: 'Email',
+				name: 'email',
+				type: 'string',
+				placeholder: 'e.g. name@example.com',
+				default: '',
+			},
+			{
+				displayName: 'Middle Name',
+				name: 'middleName',
+				type: 'string',
+				default: '',
+				description: 'In Ukrainian letters',
+			},
+		],
+	},
+	...listFields('sender', ['getAll', 'getAddresses']),
+	...listFields('contact', ['getAll']),
+	simplifyField('sender', ['getAll', 'getAddresses']),
+	simplifyField('contact', ['getAll']),
+];
