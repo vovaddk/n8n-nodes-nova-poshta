@@ -40,8 +40,7 @@ interface Shipment {
 function readShipment(item: ItemContext, problems: Problems): Shipment {
 	const more = item.collection('additionalFields');
 	const extra = (more.morePackages as IDataObject | undefined)?.package as
-		| IDataObject[]
-		| undefined;
+		IDataObject[] | undefined;
 	const cargoType = (more.cargoType as CargoType | undefined) ?? 'Parcel';
 	const first = {
 		weight: item.value('weight', 0),
@@ -223,8 +222,7 @@ async function buildDocument(item: ItemContext, basics: Basics): Promise<IDataOb
 	});
 	const recipient = String(people[0]?.Ref ?? '');
 	const contacts = (people[0]?.ContactPerson as IDataObject | undefined)?.data as
-		| IDataObject[]
-		| undefined;
+		IDataObject[] | undefined;
 	const contactRecipient = String(contacts?.[0]?.Ref ?? '');
 	if (!recipient || !contactRecipient) {
 		throw item.problem(

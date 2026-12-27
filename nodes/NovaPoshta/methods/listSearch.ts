@@ -66,9 +66,7 @@ async function narrow(
 /** The value of another field of the form, or undefined while it is not chosen. */
 function chosen(node: ILoadOptionsFunctions, name: string): string | undefined {
 	const raw = node.getCurrentNodeParameter(name) as
-		| INodeParameterResourceLocator
-		| string
-		| undefined;
+		INodeParameterResourceLocator | string | undefined;
 	const value = String((raw && typeof raw === 'object' ? raw.value : raw) ?? '').trim();
 	return value && value.length <= 200 ? value : undefined;
 }
