@@ -7,6 +7,10 @@ updates:
     groups:
       tools:
         patterns: ['*']
+    # The n8n lint and build tools do not support the next major versions yet.
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
   - package-ecosystem: github-actions
     directory: /
     schedule:
